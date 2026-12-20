@@ -1,6 +1,6 @@
 // 離線快取：第一次打開時把整個遊戲存進手機，之後沒有網路也能玩。
 // 有網路時優先拿最新版（更新遊戲後會自動換新），沒網路就用存起來的。
-const VERSION = 'claw-v1';
+const VERSION = 'claw-v2';
 const FILES = [
   './',
   'index.html',
