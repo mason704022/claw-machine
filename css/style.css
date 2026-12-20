@@ -88,6 +88,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- 開始畫面 ---------- */
 
 #screen-home {
+  position: relative;
   align-items: center;
   justify-content: center;
   gap: clamp(20px, 4vmin, 48px);
@@ -685,4 +686,15 @@ body[data-screen="machine"] { overflow: hidden; }
 @keyframes timer-pulse {
   from { transform: scale(1); }
   to   { transform: scale(1.15); }
+}
+
+/* 封面角落的版本號 */
+.app-version {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  margin: 0;
+  font-size: .8rem;
+  color: rgba(255, 255, 255, .45);
+  pointer-events: none;
 }
