@@ -74,12 +74,12 @@
       <p class="stage-error" id="stage-error" hidden>這個瀏覽器無法顯示 3D 畫面，請換一個瀏覽器試試看。</p>
     </div>
     <div class="controls" id="controls">
-      <div class="dpad" aria-label="移動爪子">
-        <button class="pad pad-up" data-dir="fwd" aria-label="爪子往前">▲</button>
-        <button class="pad pad-left" data-dir="left" aria-label="爪子往左">◀</button>
-        <span class="pad-center" aria-hidden="true"></span>
-        <button class="pad pad-right" data-dir="right" aria-label="爪子往右">▶</button>
-        <button class="pad pad-down" data-dir="back" aria-label="爪子往後">▼</button>
+      <div class="joystick" id="joystick" role="application" aria-label="搖桿：拖動來移動爪子">
+        <span class="joy-arrow joy-up" aria-hidden="true">▲</span>
+        <span class="joy-arrow joy-left" aria-hidden="true">◀</span>
+        <span class="joy-arrow joy-right" aria-hidden="true">▶</span>
+        <span class="joy-arrow joy-down" aria-hidden="true">▼</span>
+        <span class="joy-knob" id="joy-knob" aria-hidden="true"></span>
       </div>
       <div class="view-btns">
         <button class="round-btn" id="btn-rot-left" aria-label="向左轉 45 度">⟲</button>

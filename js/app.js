@@ -446,26 +446,61 @@ renderMusicBtn();
 
 // ---------- 方向鍵、轉動、放大 ----------
 
-// 方向鍵：按住就一直移動
-for (const pad of document.querySelectorAll('.pad[data-dir]')) {
-  const dir = pad.dataset.dir;
-  const press = (e) => {
-    e.preventDefault();
-    pad.classList.add('pressed');
-    if (machine && !machine.hasCoin() && !machine.isBusy()) remindCoin();
-    machine?.setDir(dir, true);
-    // 手指滑出按鈕也繼續算按住，放開才停
-    try { pad.setPointerCapture(e.pointerId); } catch { /* 有些瀏覽器不支援，沒關係 */ }
+// 搖桿：按住拖動，推越遠爪子走越快；放開就回到中間
+{
+  const joy = $('#joystick');
+  const knob = $('#joy-knob');
+  const arrows = {
+    up: joy.querySelector('.joy-up'), down: joy.querySelector('.joy-down'),
+    left: joy.querySelector('.joy-left'), right: joy.querySelector('.joy-right'),
   };
+  const DEAD = 0.18;   // 中間一小圈不算推
+  let pointerId = null;
+
+  const moveTo = (e) => {
+    const r = joy.getBoundingClientRect();
+    const max = r.width * 0.32;                      // 搖桿頭最多推多遠
+    let dx = e.clientX - (r.left + r.width / 2);
+    let dy = e.clientY - (r.top + r.height / 2);
+    const len = Math.hypot(dx, dy);
+    if (len > max) { dx *= max / len; dy *= max / len; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    let x = dx / max;
+    let y = -dy / max;                                // 往上推 = 往前
+    const m = Math.hypot(x, y);
+    if (m < DEAD) { x = 0; y = 0; }
+    else { const k = (m - DEAD) / (1 - DEAD) / m; x *= k; y *= k; }
+    arrows.up.classList.toggle('lit', y > 0.3);
+    arrows.down.classList.toggle('lit', y < -0.3);
+    arrows.right.classList.toggle('lit', x > 0.3);
+    arrows.left.classList.toggle('lit', x < -0.3);
+    machine?.setStick(x, y);
+  };
+
   const release = () => {
-    pad.classList.remove('pressed');
-    machine?.setDir(dir, false);
+    pointerId = null;
+    joy.classList.remove('active');
+    knob.style.transform = '';
+    for (const a of Object.values(arrows)) a.classList.remove('lit');
+    machine?.setStick(0, 0);
   };
-  pad.addEventListener('pointerdown', press);
-  pad.addEventListener('pointerup', release);
-  pad.addEventListener('pointercancel', release);
-  pad.addEventListener('lostpointercapture', release);
-  pad.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  joy.addEventListener('pointerdown', (e) => {
+    if (pointerId !== null) return;
+    e.preventDefault();
+    pointerId = e.pointerId;
+    joy.classList.add('active');
+    if (machine && !machine.hasCoin() && !machine.isBusy()) remindCoin();
+    // 手指滑出搖桿也繼續算，放開才停
+    try { joy.setPointerCapture(e.pointerId); } catch { /* 有些瀏覽器不支援，沒關係 */ }
+    moveTo(e);
+  });
+  joy.addEventListener('pointermove', (e) => { if (e.pointerId === pointerId) moveTo(e); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    joy.addEventListener(ev, (e) => { if (e.pointerId === pointerId) release(); });
+  }
+  joy.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('blur', release);
 }
 
 $('#btn-rot-left').addEventListener('click', () => machine?.rotateStep(-1));
