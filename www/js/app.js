@@ -45,6 +45,9 @@ function route() {
     const player = getPlayer(parts[1]);
     if (!player) { go('#/sesame'); return; }
     document.body.dataset.identity = 'sesame';
+    // 從名字清單點進來的：之後回清單用「上一頁」，手機返回鍵才不會多按一次
+    if (document.body.dataset.screen === 'names') machineFromNames = true;
+    else if (currentPlayer?.id !== player.id) machineFromNames = false;
     currentPlayer = player;
     showMachine('sesame', `芝麻街・${player.name}`);
     return;
@@ -70,6 +73,7 @@ let currentPlayer = null;       // 芝麻街目前的名字
 const audio = createAudio();
 
 function unmountMachine() {
+  leavingMachine = false;
   if (machine) machine.dispose();
   machine = null;
   machineKey = null;
@@ -176,22 +180,24 @@ async function doGrab({ keepPopup = false } = {}) {
       const note = info.isNew ? `放進收集冊（${info.got}/${info.total}）` : `已經收集過了（${info.got}/${info.total}）`;
       showResult('win', `🎉 獲得 ${result.name}！`, `${rarity ? rarity + '・' : ''}${note}`);
       const current = machine;
+      leavingMachine = true;
+      updateGrabBtn();
       if (info.complete) {
-        // 集滿：換新的一本，機台補滿 20 隻
+        // 集滿：換新的一本（回到機台時會重新放滿 20 隻）
         setTimeout(() => {
           if (machine !== current) return;
           audio.sfx('complete');
           showResult('complete', '🏆 收集冊集滿了！', `第 ${info.bookNo} 本完成，換新的一本`, 3500);
           updateBookCount();
-          machine.topUp(sesameRefillOrder());
         }, 2000);
-      } else if (result.left <= SESAME_REFILL_AT) {
-        // 剩 10 隻時：自動補到 20 隻（等娃娃展示完）
-        setTimeout(() => {
-          if (machine !== current) return;
-          machine.topUp(sesameRefillOrder());
-        }, 3200);
       }
+      // 夾到之後：等娃娃展示完，回到芝麻街的名字清單，換下一個人
+      await waitUntilIdle(current);
+      await new Promise((r) => setTimeout(r, info.complete ? 2800 : 900));
+      if (machine !== current) return;
+      leavingMachine = false;
+      if (machineFromNames) history.back();
+      else location.replace('#/sesame');
     }
   } else if (result.type === 'slip') {
     audio.sfx('miss');
@@ -206,18 +212,26 @@ async function doGrab({ keepPopup = false } = {}) {
   }
 }
 
+let leavingMachine = false;     // 芝麻街夾到後，正要回名字清單
+let machineFromNames = false;   // 是不是從名字清單點進機台的
+
+/** 等機台的展示動畫結束 */
+async function waitUntilIdle(m) {
+  while (m === machine && m.isBusy()) await new Promise((r) => setTimeout(r, 100));
+}
+
 /** 「抓！」按鈕：還沒投幣時是「投幣」 */
 function updateGrabBtn() {
   const btn = $('#btn-grab');
   const hasCoin = !!machine?.hasCoin();
-  btn.disabled = !machine || machine.isBusy();
+  btn.disabled = !machine || machine.isBusy() || leavingMachine;
   btn.classList.toggle('coin-mode', !hasCoin);
   btn.textContent = hasCoin ? '抓！' : '🪙 投幣';
   btn.setAttribute('aria-label', hasCoin ? '抓娃娃' : '投一枚代幣');
 }
 
 async function insertCoin() {
-  if (!machine || machine.isBusy() || machine.hasCoin()) return;
+  if (!machine || machine.isBusy() || machine.hasCoin() || leavingMachine) return;
   hideResult();
   const current = machine;
   const p = current.insertCoin();
