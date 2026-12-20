@@ -810,6 +810,7 @@ export function createMachine(container, themeName, hooks = {}, options = {}) {
   const prevClaw = { ...clawPos };
   const clawVel = { x: 0, z: 0 };
   const input = { left: false, right: false, fwd: false, back: false };
+  const stick = { x: 0, y: 0 };   // 搖桿：x 往右、y 往前，長度 0～1（推越多走越快）
   let rope = ROPE_REST;
   let prong = PRONG_REST;
   let busy = false;
@@ -1192,6 +1193,11 @@ export function createMachine(container, themeName, hooks = {}, options = {}) {
         const len = Math.hypot(ix, iy);
         ix /= len;
         iy /= len;
+      } else {
+        ix = stick.x;
+        iy = stick.y;
+      }
+      if (ix || iy) {
         const s = Math.sin(yaw);
         const c = Math.cos(yaw);
         clawPos.x = clamp(clawPos.x + (c * ix - s * iy) * MOVE_SPEED * dt, -CLAW_LIMIT, CLAW_LIMIT);
@@ -1244,6 +1250,13 @@ export function createMachine(container, themeName, hooks = {}, options = {}) {
     /** 方向按鈕：dir 是 left / right / fwd / back */
     setDir(dir, pressed) {
       if (dir in input) input[dir] = !!pressed;
+    },
+    /** 搖桿：x 往右、y 往前（畫面方向），長度最多 1 */
+    setStick(x, y) {
+      const len = Math.hypot(x, y);
+      const k = len > 1 ? 1 / len : 1;
+      stick.x = x * k;
+      stick.y = y * k;
     },
     /** 每次轉 45 度；+1 是鏡頭往右繞 */
     rotateStep(sign) {

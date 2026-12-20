@@ -389,29 +389,47 @@ body[data-screen="machine"] { overflow: hidden; }
   -webkit-touch-callout: none;
 }
 
-.dpad {
+.joystick {
   grid-area: dpad;
-  display: grid;
-  grid-template-columns: repeat(3, var(--pad));
-  grid-template-rows: repeat(3, var(--pad));
-  gap: 4px;
-}
-.pad, .pad-center { border-radius: 14px; }
-.pad {
-  border: 0;
-  background: #fff;
-  color: var(--ink);
-  font-size: calc(var(--pad) * .4);
-  box-shadow: 0 5px 0 rgba(0, 0, 0, .25);
+  --joy: calc(var(--pad) * 3 + 8px);
+  position: relative;
+  width: var(--joy);
+  height: var(--joy);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #4a3a78 0%, #2b1d4e 70%);
+  box-shadow: inset 0 6px 14px rgba(0, 0, 0, .45), 0 4px 0 rgba(0, 0, 0, .25), 0 0 0 5px rgba(255, 255, 255, .18);
   touch-action: none;
-  transition: transform .05s, box-shadow .05s, background .1s;
+  cursor: grab;
 }
-.pad.pressed, .pad:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0, 0, 0, .25); background: #ffe08a; }
-.pad-up { grid-column: 2; grid-row: 1; }
-.pad-left { grid-column: 1; grid-row: 2; }
-.pad-center { grid-column: 2; grid-row: 2; background: rgba(255, 255, 255, .25); }
-.pad-right { grid-column: 3; grid-row: 2; }
-.pad-down { grid-column: 2; grid-row: 3; }
+.joystick.active { cursor: grabbing; }
+.joy-arrow {
+  position: absolute;
+  color: rgba(255, 255, 255, .45);
+  font-size: calc(var(--joy) * .11);
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: color .1s;
+}
+.joy-arrow.lit { color: #ffe08a; }
+.joy-up { left: 50%; top: 12%; }
+.joy-down { left: 50%; top: 88%; }
+.joy-left { left: 12%; top: 50%; }
+.joy-right { left: 88%; top: 50%; }
+.joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  height: 46%;
+  margin: -23% 0 0 -23%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8a8a 0%, #e63946 45%, #a4161a 100%);
+  box-shadow: 0 6px 10px rgba(0, 0, 0, .45);
+  pointer-events: none;
+  will-change: transform;
+}
+.joystick:not(.active) .joy-knob { transition: transform .15s ease-out; }
 
 .view-btns {
   grid-area: view;
