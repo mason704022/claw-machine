@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2b1d4e">
+  <title>夾娃娃機</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="夾娃娃機">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+  <!-- 開始畫面：選擇身分 -->
+  <section class="screen" id="screen-home" hidden>
+    <header class="home-title">
+      <div class="claw-icon" aria-hidden="true">
+        <span class="claw-rope"></span>
+        <span class="claw-head"></span>
+      </div>
+      <h1>夾娃娃機</h1>
+      <p class="subtitle">請選擇身分</p>
+    </header>
+
+    <div class="identity-grid">
+      <button class="identity-btn identity-school" data-go="school">
+        <span class="identity-emoji" aria-hidden="true">🏫</span>
+        <span class="identity-name">學校</span>
+        <span class="identity-hint">全班一起玩</span>
+      </button>
+      <button class="identity-btn identity-sesame" data-go="sesame">
+        <span class="identity-emoji" aria-hidden="true">🌈</span>
+        <span class="identity-name">芝麻街</span>
+        <span class="identity-hint">選自己的名字</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 芝麻街：名字清單 -->
+  <section class="screen" id="screen-names" hidden>
+    <header class="topbar">
+      <button class="btn btn-ghost" data-go="home">← 換身分</button>
+      <h2>芝麻街</h2>
+      <span class="topbar-spacer"></span>
+    </header>
+    <p class="names-lead">點選你的名字開始玩</p>
+    <ul class="name-list" id="name-list"></ul>
+    <p class="empty-hint" id="names-empty" hidden>還沒有名字，請按下面的「＋ 新增名字」。</p>
+    <div class="names-actions">
+      <button class="btn btn-primary btn-big" id="btn-add-name">＋ 新增名字</button>
+    </div>
+  </section>
+
+  <!-- 3D 機台 -->
+  <section class="screen" id="screen-machine" hidden>
+    <header class="topbar">
+      <button class="btn btn-ghost" id="btn-machine-back">← 換身分</button>
+      <h2 id="machine-title"></h2>
+      <button class="btn btn-ghost btn-music" id="btn-music" aria-pressed="true">🔊 音樂</button>
+    </header>
+    <div class="stage" id="stage">
+      <p class="stage-hint" id="stage-hint">拖曳可以轉動機台・兩指或滾輪可以放大</p>
+      <button class="book-btn" id="btn-book" hidden>📖 收集冊 <span id="book-count">0/20</span></button>
+      <div class="coin-chip" id="coin-chip" aria-label="代幣無限">🪙 代幣 ∞<span class="coin-plus" id="coin-plus" hidden>＋1</span></div>
+      <div class="result-pop" id="result-pop" hidden>
+        <p class="result-big" id="result-big"></p>
+        <p class="result-small" id="result-small"></p>
+      </div>
+      <p class="stage-error" id="stage-error" hidden>這個瀏覽器無法顯示 3D 畫面，請換一個瀏覽器試試看。</p>
+    </div>
+    <div class="controls" id="controls">
+      <div class="dpad" aria-label="移動爪子">
+        <button class="pad pad-up" data-dir="fwd" aria-label="爪子往前">▲</button>
+        <button class="pad pad-left" data-dir="left" aria-label="爪子往左">◀</button>
+        <span class="pad-center" aria-hidden="true"></span>
+        <button class="pad pad-right" data-dir="right" aria-label="爪子往右">▶</button>
+        <button class="pad pad-down" data-dir="back" aria-label="爪子往後">▼</button>
+      </div>
+      <div class="view-btns">
+        <button class="round-btn" id="btn-rot-left" aria-label="向左轉 45 度">⟲</button>
+        <button class="round-btn btn-front" id="btn-front">回正面</button>
+        <button class="round-btn" id="btn-rot-right" aria-label="向右轉 45 度">⟳</button>
+        <button class="round-btn" id="btn-zoom-out" aria-label="縮小">－</button>
+        <button class="round-btn" id="btn-zoom-in" aria-label="放大">＋</button>
+      </div>
+      <button class="grab-btn" id="btn-grab">抓！</button>
+    </div>
+  </section>
+
+  <!-- 收集冊 -->
+  <div class="book-backdrop" id="book" hidden>
+    <div class="book" role="dialog" aria-modal="true" aria-labelledby="book-title">
+      <header class="book-head">
+        <h3 id="book-title"></h3>
+        <button class="btn btn-ghost" id="book-close">關閉</button>
+      </header>
+      <div class="book-tabs" id="book-tabs"></div>
+      <p class="book-progress" id="book-progress"></p>
+      <ul class="book-grid" id="book-grid"></ul>
+    </div>
+  </div>
+
+  <!-- 對話框 -->
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h3 id="modal-title"></h3>
+      <p class="modal-text" id="modal-text"></p>
+      <input class="modal-input" id="modal-input" type="text" maxlength="12" autocomplete="off" hidden>
+      <p class="modal-error" id="modal-error" hidden></p>
+      <div class="modal-buttons">
+        <button class="btn btn-ghost" id="modal-cancel">取消</button>
+        <button class="btn btn-primary" id="modal-ok">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
