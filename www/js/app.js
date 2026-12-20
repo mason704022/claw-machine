@@ -8,6 +8,8 @@ import { createMachine } from './machine3d.js';
 import { createAudio } from './audio.js';
 
 const SESAME_BOOK_SIZE = 20;
+// 版本號：每次上傳新版都要加 1，sw.js 的 VERSION 也要一起改
+const APP_VERSION = 'v5';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -32,6 +34,8 @@ function show(name) {
 }
 
 function route() {
+  // 有新版等著換：離開機台時再重新載入，不打斷正在玩的人
+  if (pendingReload && !/^#\/(school|sesame\/)/.test(location.hash)) { location.reload(); return; }
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
 
   if (parts[0] === 'school') {
@@ -723,9 +727,36 @@ if (!storageWorks()) {
   document.body.prepend(warn);
 }
 
+$('#app-version').textContent = APP_VERSION;
 route();
 
-// 離線快取：讓手機「加到主畫面」後，沒有網路也能玩
+// ---------- 離線快取和自動更新 ----------
+// 手機「加到主畫面」後沒有網路也能玩；有網路時，打開或切回遊戲就檢查新版，有的話自動換上。
+var pendingReload = false;
+
+function reloadForUpdate() {
+  const playing = machine && (machine.isBusy() || machine.hasCoin() || leavingMachine);
+  if (playing || !screens.machine.hidden) {
+    pendingReload = true;    // 在機台畫面：等回到封面或名字清單再換
+    return;
+  }
+  location.reload();
+}
+
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // 第一次安裝不用重新載入；之後換成新版才重新載入
+    if (!hadController || reloading) return;
+    reloading = true;
+    reloadForUpdate();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    const check = () => { if (navigator.onLine) reg.update().catch(() => {}); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    window.addEventListener('online', check);
+    window.addEventListener('pageshow', (e) => { if (e.persisted) check(); });
+    setInterval(check, 30 * 60 * 1000);
+  }).catch(() => {});
 }
