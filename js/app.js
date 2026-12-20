@@ -75,6 +75,7 @@ function unmountMachine() {
   machineKey = null;
   machineTheme = null;
   audio.stopMusic();
+  stopCountdown();
   hideResult();
   closeBook();
 }
@@ -149,9 +150,10 @@ function refundCoin() {
   setTimeout(() => { plus.hidden = true; }, 1300);
 }
 
-async function doGrab() {
+async function doGrab({ keepPopup = false } = {}) {
   if (!machine || machine.isBusy()) return;
-  hideResult();
+  stopCountdown();
+  if (!keepPopup) hideResult();
   const current = machine;
   const p = current.grab();
   updateGrabBtn();
@@ -221,7 +223,67 @@ async function insertCoin() {
   const p = current.insertCoin();
   updateGrabBtn();
   await p;
-  if (current === machine) updateGrabBtn();
+  if (current !== machine) return;
+  updateGrabBtn();
+  if (machine.hasCoin()) startCountdown();
+}
+
+// ---------- 倒數計時：投幣後開始，時間到自動抓 ----------
+
+const TIME_LIMIT = { school: 30, sesame: 40 };   // 秒
+let countdown = null;   // { deadline, left, timer, pausedLeft }
+
+function startCountdown() {
+  stopCountdown();
+  const total = TIME_LIMIT[machineTheme] || 30;
+  countdown = { deadline: performance.now() + total * 1000, left: total, pausedLeft: null, timer: 0 };
+  $('#timer').hidden = false;
+  $('#stage-hint').hidden = true;   // 手機上提示會擋到倒數，先收起來
+  renderCountdown(total);
+  countdown.timer = setInterval(tickCountdown, 200);
+}
+
+function stopCountdown() {
+  if (countdown) clearInterval(countdown.timer);
+  countdown = null;
+  $('#timer').hidden = true;
+  $('#timer').classList.remove('timer-hurry');
+}
+
+/** 看收集冊時先暫停倒數 */
+function pauseCountdown() {
+  if (!countdown || countdown.pausedLeft != null) return;
+  countdown.pausedLeft = Math.max(0, countdown.deadline - performance.now());
+}
+
+function resumeCountdown() {
+  if (!countdown || countdown.pausedLeft == null) return;
+  countdown.deadline = performance.now() + countdown.pausedLeft;
+  countdown.pausedLeft = null;
+}
+
+function tickCountdown() {
+  if (!countdown || countdown.pausedLeft != null) return;
+  const ms = countdown.deadline - performance.now();
+  const left = Math.max(0, Math.ceil(ms / 1000));
+  if (left !== countdown.left) {
+    countdown.left = left;
+    renderCountdown(left);
+    if (left > 0 && left <= 5) audio.sfx('click');
+  }
+  if (ms <= 0) {
+    // 時間到：自動抓
+    stopCountdown();
+    if (machine && machine.hasCoin() && !machine.isBusy()) {
+      showResult('almost', '⏰ 時間到！', '自動抓下去', 1200);
+      doGrab({ keepPopup: true });
+    }
+  }
+}
+
+function renderCountdown(left) {
+  $('#timer-num').textContent = String(left);
+  $('#timer').classList.toggle('timer-hurry', left <= 5);
 }
 
 let coinHintTimer = 0;
@@ -339,11 +401,13 @@ function openBook() {
   if (!currentPlayer) return;
   bookPage = 'current';
   $('#book').hidden = false;
+  pauseCountdown();
   renderBook();
 }
 
 function closeBook() {
   $('#book').hidden = true;
+  resumeCountdown();
 }
 
 $('#btn-book').addEventListener('click', openBook);
